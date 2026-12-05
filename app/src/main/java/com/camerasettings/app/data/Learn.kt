@@ -20,6 +20,8 @@ data class Lesson(
     val playground: Boolean = false,
     /** A scene to practise with in the Home tab. */
     val practiceScene: String? = null,
+    /** A tool in the More tab to open from the lesson (a MoreRoutes value). */
+    val tool: String? = null,
 )
 
 data class Problem(val id: String, val emoji: String, val title: String, val fixes: List<Pair<String, String>>)
@@ -150,6 +152,29 @@ object Learn {
                 Quiz("For a landscape that is sharp from front to back?", listOf("f/1.8", "f/8"), 1, "f/8 gives depth and is where most lenses are sharpest."),
             ),
             practiceScene = "portrait",
+        ),
+        Lesson(
+            "dof", "Light & exposure", "Depth of field: what's sharp?", 4,
+            "Why some photos are sharp from front to back and others have a dreamy blurred background.",
+            listOf(
+                "Only one distance is truly sharp" to "The lens focuses on one distance. Things in front and behind turn into tiny blur circles. As long as those circles are smaller than a pinpoint on your sensor (the 'circle of confusion', 0.018 mm on Canon APS-C), our eyes still see them as sharp. That range is the depth of field.",
+                "Three dials control it" to "Aperture: smaller f-number = thinner sharp zone. Zoom: more zoom = thinner. Distance: closer = much thinner (twice as close is about four times less depth).",
+                "Background blur" to "How blurry the background gets depends on the same three things, plus how far the background is behind your subject. Move people away from walls and trees.",
+                "Hyperfocal distance" to "For landscapes: focus at the hyperfocal distance and everything from half that distance to the horizon is sharp. The simulator calculates it for your lens.",
+                "Sensor size" to "A smaller sensor (like your APS-C) gives more depth of field than full frame for the same picture. To blur backgrounds, zoom in, open up and get close.",
+                "Diffraction" to "Very large f-numbers (f/16–f/22) make everything a bit softer. f/8–f/11 is the sharpest landscape setting on most lenses.",
+            ),
+            listOf(
+                "Open the simulator below with your own lens. Pick 'Person' at 2 m and find the settings that blur the string lights most.",
+                "Then make a landscape: zoom out, f/8, tap 'Focus at hyperfocal'.",
+                "With your camera: photograph a person 2 m away at your smallest f-number fully zoomed in, then at f/11 zoomed out. Compare the backgrounds.",
+            ),
+            listOf(
+                Quiz("Which makes the background MORE blurry?", listOf("f/11 and zoomed out", "f/5.6, zoomed in and closer to the subject"), 1, "Small f-number, more zoom and less distance all shrink the sharp zone."),
+                Quiz("You focus at the hyperfocal distance of 6 m. From where is it sharp?", listOf("From 3 m to infinity", "Only at 6 m"), 0, "From half the hyperfocal distance to infinity."),
+            ),
+            practiceScene = "portrait",
+            tool = "dof",
         ),
         Lesson(
             "shutter", "Light & exposure", "Shutter speed: freeze or blur", 3,

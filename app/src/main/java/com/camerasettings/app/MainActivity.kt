@@ -159,7 +159,7 @@ fun App(
                         onOpenManual = { more = MoreRoutes.MANUAL; tab = Tab.MORE },
                     )
                 }
-                Tab.LEARN -> LearnScreen(state, learn, onRoute = { learn = it }, onPractice = openScene)
+                Tab.LEARN -> LearnScreen(state, learn, onRoute = { learn = it }, onPractice = openScene, onOpenTool = { more = it; tab = Tab.MORE })
                 Tab.GALLERY -> GalleryScreen(state, photo, onOpen = { photo = it }, onOpenScene = openScene, onOpenGear = openGear)
                 Tab.PLAN -> if (planPicker) PlacePicker(state) { planPicker = false }
                     else SkyScreen(state, state.place) { planPicker = true }

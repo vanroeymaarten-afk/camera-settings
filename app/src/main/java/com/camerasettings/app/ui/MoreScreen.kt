@@ -102,7 +102,7 @@ fun MoreScreen(state: AppState, route: String?, onRoute: (String?) -> Unit, onGe
         route == MoreRoutes.ABOUT -> AboutScreen(back)
         route == MoreRoutes.SETTINGS -> SettingsScreen(state, back) { onRoute(MoreRoutes.GEAR) }
         route == MoreRoutes.METER -> Column { BackBar("Light meter", back); MeterScreen(state) }
-        route == MoreRoutes.DOF -> DofScreen(state, back)
+        route == MoreRoutes.DOF -> DofSimScreen(state, back)
         route == MoreRoutes.PLACE -> PlacePicker(state, back)
         route == MoreRoutes.MANUAL -> ManualScreen(state, back)
         else -> MoreHome(state, onRoute)
@@ -118,7 +118,7 @@ private fun MoreHome(state: AppState, onRoute: (String) -> Unit) {
         item { NavRow(Icons.AutoMirrored.Filled.MenuBook, "Camera manual", "How do I…? for your ${state.camera?.name ?: "camera"}, and the official manual") { onRoute(MoreRoutes.MANUAL) } }
         item { SectionLabel("Tools") }
         item { NavRow(Icons.Filled.Exposure, "Light meter", "Use your phone to measure the light; ND filter calculator") { onRoute(MoreRoutes.METER) } }
-        item { NavRow(Icons.Filled.CenterFocusStrong, "Sharpness zone (depth of field)", "How much will be sharp at your settings?") { onRoute(MoreRoutes.DOF) } }
+        item { NavRow(Icons.Filled.CenterFocusStrong, "Depth of field simulator", "What's sharp, background blur, light & exposure with your lenses") { onRoute(MoreRoutes.DOF) } }
         item { NavRow(Icons.Filled.Checklist, "Trip checklist", "$done of ${Checklist.allIds.size} done") { onRoute(MoreRoutes.CHECKLIST) } }
         item { SectionLabel("After the photo") }
         item { NavRow(Icons.Filled.SdCard, "Files & storage", "RAW vs JPEG, .${state.camera?.rawFormat ?: "RAW"} files, memory cards, backups") { onRoute(MoreRoutes.FILES) } }
@@ -175,51 +175,6 @@ private fun SettingsScreen(state: AppState, onBack: () -> Unit, onOpenGear: () -
         }
     }
 }
-
-@Composable
-private fun DofScreen(state: AppState, onBack: () -> Unit) {
-    val body = state.camera
-    val crop = body?.sensor?.crop ?: 1.0
-    val lens = state.lenses.firstOrNull()
-    var focal by rememberSaveable { mutableStateOf((lens?.minFocal ?: 24).toFloat()) }
-    var fIdx by rememberSaveable { mutableStateOf(Exposure.apertureStops.indexOf(8.0).toFloat()) }
-    var dist by rememberSaveable { mutableStateOf(3f) }
-    val f = Exposure.apertureStops[fIdx.roundToInt()]
-    val distance = listOf(0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0, 50.0)[dist.roundToInt()]
-    val r = com.camerasettings.app.logic.Dof.compute(focal.toDouble(), f, distance, crop)
-    fun m(x: Double) = if (x.isInfinite()) "∞ (infinity)" else if (x >= 10) "${x.roundToInt()} m" else String.format(Locale.US, "%.1f m", x)
-    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { BackBar("Sharpness zone", onBack) }
-        item {
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                ScreenTitle("What will be sharp?", "When you focus at a distance, a zone in front and behind is also sharp. Small f-numbers make it thin (blurry background); big ones make it deep.")
-            }
-        }
-        item {
-            SectionCard(null, Modifier.padding(horizontal = 16.dp)) {
-                Text("Zoom: ${focal.roundToInt()} mm", style = MaterialTheme.typography.labelLarge)
-                Slider(focal, { focal = it }, valueRange = 8f..400f)
-                Text("Aperture: ${Exposure.formatAperture(f)}", style = MaterialTheme.typography.labelLarge)
-                Slider(fIdx, { fIdx = it }, valueRange = 0f..(Exposure.apertureStops.size - 1f), steps = Exposure.apertureStops.size - 2)
-                Text("Focus distance: ${m(distance)}", style = MaterialTheme.typography.labelLarge)
-                Slider(dist, { dist = it }, valueRange = 0f..8f, steps = 7)
-            }
-        }
-        item {
-            SectionCard("Sharp from … to …", Modifier.padding(horizontal = 16.dp), container = MaterialTheme.colorScheme.primaryContainer) {
-                Text("${m(r.near)}  →  ${m(r.far)}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Landscape trick: focus at ${m(r.hyperfocal)} (the 'hyperfocal distance') and everything from ${m(r.hyperfocal / 2)} to the horizon is sharp.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                if (body != null) Text("Calculated for your ${body.name} (${body.sensor.label}).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-        }
-    }
-}
-
-// =============================================================================== files
 
 @Composable
 private fun FilesScreen(state: AppState, onBack: () -> Unit) {

@@ -70,10 +70,10 @@ import kotlin.math.roundToInt
 
 /** Routes in the Learn tab: null = home, "lesson:ID", "problem:ID", "problems", "glossary", "playground". */
 @Composable
-fun LearnScreen(state: AppState, route: String?, onRoute: (String?) -> Unit, onPractice: (String) -> Unit) {
+fun LearnScreen(state: AppState, route: String?, onRoute: (String?) -> Unit, onPractice: (String) -> Unit, onOpenTool: (String) -> Unit = {}) {
     when {
         route?.startsWith("lesson:") == true -> Learn.lesson(route.removePrefix("lesson:"))?.let {
-            LessonScreen(state, it, onBack = { onRoute(null) }, onNext = { id -> onRoute(if (id == null) null else "lesson:$id") }, onPractice = onPractice)
+            LessonScreen(state, it, onBack = { onRoute(null) }, onNext = { id -> onRoute(if (id == null) null else "lesson:$id") }, onPractice = onPractice, onOpenTool = onOpenTool)
         }
         route?.startsWith("problem:") == true -> Learn.problems.firstOrNull { it.id == route.removePrefix("problem:") }?.let {
             ProblemScreen(state, it) { onRoute("problems") }
@@ -84,12 +84,12 @@ fun LearnScreen(state: AppState, route: String?, onRoute: (String?) -> Unit, onP
             BackBar("Exposure playground", onBack = { onRoute(null) })
             Column(Modifier.padding(16.dp)) { ExposurePlayground() }
         }
-        else -> LearnHome(state, onRoute)
+        else -> LearnHome(state, onRoute, onOpenTool)
     }
 }
 
 @Composable
-private fun LearnHome(state: AppState, onRoute: (String?) -> Unit) {
+private fun LearnHome(state: AppState, onRoute: (String?) -> Unit, onOpenTool: (String) -> Unit) {
     val done = state.lessonsDone.count { id -> Learn.lessons.any { it.id == id } }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -107,6 +107,8 @@ private fun LearnHome(state: AppState, onRoute: (String?) -> Unit) {
                 QuickTile(Icons.Filled.Build, "Fix a problem", Modifier.weight(1f)) { onRoute("problems") }
                 QuickTile(Icons.Filled.MenuBook, "Glossary", Modifier.weight(1f)) { onRoute("glossary") }
             }
+            Spacer(Modifier.height(10.dp))
+            QuickTile(Icons.Filled.TouchApp, "Depth of field simulator (with your lenses)", Modifier.fillMaxWidth()) { onOpenTool("dof") }
         }
         Learn.units.forEachIndexed { ui, unit ->
             item { SectionLabel("${ui + 1}. $unit") }
@@ -150,7 +152,7 @@ private fun QuickTile(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 }
 
 @Composable
-private fun LessonScreen(state: AppState, lesson: Lesson, onBack: () -> Unit, onNext: (String?) -> Unit, onPractice: (String) -> Unit) {
+private fun LessonScreen(state: AppState, lesson: Lesson, onBack: () -> Unit, onNext: (String?) -> Unit, onPractice: (String) -> Unit, onOpenTool: (String) -> Unit) {
     val b = state.brand
     val idx = Learn.lessons.indexOf(lesson)
     val next = Learn.lessons.getOrNull(idx + 1)
@@ -177,6 +179,13 @@ private fun LessonScreen(state: AppState, lesson: Lesson, onBack: () -> Unit, on
             }
         }
         if (lesson.playground) item { Column(Modifier.padding(horizontal = 16.dp)) { ExposurePlayground() } }
+        lesson.tool?.let { tool ->
+            item {
+                Button(onClick = { onOpenTool(tool) }, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(54.dp)) {
+                    Text("Open the depth-of-field simulator")
+                }
+            }
+        }
         item {
             SectionCard("Try it with your camera", Modifier.padding(horizontal = 16.dp), container = MaterialTheme.colorScheme.secondaryContainer, icon = Icons.Filled.TouchApp) {
                 NumberedSteps(lesson.tryIt.map { Learn.fill(it, b) })

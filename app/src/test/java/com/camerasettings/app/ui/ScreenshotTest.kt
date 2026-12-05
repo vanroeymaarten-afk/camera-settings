@@ -78,6 +78,7 @@ class ScreenshotTest {
     @Test fun n_nikon() { withGear("z50", listOf("nzdx16-50")); show("14_scene_nikon_wildlife", scene = "wildlife") }
     @Test fun o_bigText() { withGear(); show("15_home_large_text", scale = 1.3f) }
     @Test fun q_manual() { withGear("750d", listOf("efs18-55", "tamron18-270")); show("17_camera_manual", Tab.MORE, more = MoreRoutes.MANUAL) }
+    @Test fun r_dof() { withGear("750d", listOf("efs18-55", "tamron18-270")); show("18_dof_simulator", Tab.MORE, more = MoreRoutes.DOF) }
     @Test fun p_place() { withGear(); show("16_place_picker", Tab.MORE, more = MoreRoutes.PLACE) }
 
     @Test

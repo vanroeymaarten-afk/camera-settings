@@ -82,12 +82,35 @@ class ContentTest {
     }
 
     @Test
-    fun dofMatchesKnownValues() {
-        // 50 mm, f/8, 5 m, full frame: about 3.4 m to 9.6 m; hyperfocal ~10.5 m.
-        val r = Dof.compute(50.0, 8.0, 5.0, 1.0)
-        assertTrue("${r.near}", r.near in 3.2..3.6)
-        assertTrue("${r.far}", r.far in 8.8..10.5)
-        assertTrue("${r.hyperfocal}", r.hyperfocal in 10.0..11.0)
+    fun dofSimulatorMatchesReferenceMaths() {
+        // 50 mm, f/8, focused at 5 m, full frame (CoC 0.029 mm):
+        // H = f + f²/(N·c) = 10.83 m, near = 3.43 m, far = 9.21 m.
+        val r = DofSim.compute(50.0, 8.0, 5.0, com.camerasettings.app.data.SensorFormat.FULL_FRAME)
+        assertEquals(10.83, r.hyperfocalM, 0.02)
+        assertEquals(3.43, r.nearM, 0.02)
+        assertEquals(9.21, r.farM, 0.02)
+        assertEquals("Street / architecture", r.category) // 5.8 m of depth = 19 ft
+        // Focused beyond the hyperfocal distance: sharp to infinity.
+        assertTrue(DofSim.compute(18.0, 8.0, 5.0, com.camerasettings.app.data.SensorFormat.APS_C_CANON).farM.isInfinite())
+        // Diffraction starts around f/13 on Canon APS-C (CoC 0.018 / 0.001342).
+        assertEquals(13.4, DofSim.compute(50.0, 8.0, 5.0, com.camerasettings.app.data.SensorFormat.APS_C_CANON).diffractionF, 0.1)
+        // Background 2 m behind a subject at 2 m is blurrier at f/4 than at f/11, and the subject itself is sharp.
+        val s = com.camerasettings.app.data.SensorFormat.APS_C_CANON
+        assertTrue(DofSim.blurDiscMm(100.0, 4.0, 2.0, 4.0, s) > DofSim.blurDiscMm(100.0, 11.0, 2.0, 4.0, s))
+        assertEquals(0.0, DofSim.blurDiscMm(100.0, 4.0, 2.0, 2.0, s), 1e-9)
+    }
+
+    @Test
+    fun simulatorRespectsTheUsersCamera() {
+        val body = Gear.camera("750d")!!
+        assertEquals(12800, DofSim.maxIso(body))
+        assertEquals(1 / 4000.0, DofSim.shutterSteps(body).first(), 1e-9)
+        assertEquals(1 / 50.0, DofSim.rule180(25), 1e-9)
+        // 50 Hz lamps: 1/100 s is flicker-free, 1/200 s is not.
+        assertEquals(null, DofSim.flickerFix(1 / 100.0, 50))
+        assertEquals(1 / 100.0, DofSim.flickerFix(1 / 200.0, 50)!!, 1e-9)
+        // Sunny 16: EV 15 at f/16, ISO 100 → about 1/125 s.
+        assertEquals(1 / 128.0, DofSim.shutterFor(15.0, 16.0, 100), 1e-3)
     }
 
     @Test
